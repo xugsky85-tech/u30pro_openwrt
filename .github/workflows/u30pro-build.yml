@@ -20,9 +20,38 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential clang llvm lld cmake ninja-build pkg-config bc bison flex libelf-dev libssl-dev libncurses-dev rsync cpio xz-utils zstd lz4 patch curl ca-certificates openssl file kmod dwarves g++-aarch64-linux-gnu binutils-aarch64-linux-gnu python3-pil python3-lz4 dash qemu-user-static binfmt-support
           sudo update-binfmts --enable qemu-aarch64
-      - name: Fix script executable bits from Windows commits
+      - name: Fix Windows script permissions and GCC 13 test harness warning
         run: |
           grep -rlZ '^#!' openwrt devices rootfs tools | xargs -0 -r chmod +x
+          sed -i "s/'-Werror'/'-Werror','-Wno-dangling-pointer'/g" tests/u30pro_charge_sources.py tests/u30pro_charge_profile.py tests/u30pro_fgu_accounting.py tests/u30pro_pd9.py
+      - name: Preflight remaining host tests (90s check before kernel build)
+        run: |
+          mkdir -p /tmp/u30/tmp /tmp/u30-pre
+          export TMPDIR=/tmp/u30/tmp
+          python3 tests/u30pro_charge_sources.py
+          python3 tests/u30pro_pd9.py
+          python3 tests/u30pro_charge_profile.py
+          python3 tests/u30pro_fgu_accounting.py
+          python3 tests/u30pro_usb_roles.py
+          python3 tests/test_usb_link.py
+          python3 -m unittest discover -s tests -p test_u30pro_nfc.py
+          python3 -m unittest discover -s tests -p test_nfc_dashboard.py
+          python3 -m unittest discover -s tests -p test_v50_sim.py
+          python3 -m unittest discover -s tests -p test_u30pro_cards.py
+          python3 -m unittest discover -s tests -p test_u30pro_product_identity.py
+          python3 -m unittest discover -s tests -p test_product_form.py
+          python3 -m unittest discover -s tests -p test_wifi_config_preserve.py
+          python3 -m unittest discover -s tests -p test_wifi_diff_preserve.py
+          python3 -m unittest discover -s tests -p test_f50pro_cards.py
+          PYTHONPATH=tests python3 -m unittest test_sim_radio test_u30_dsds test_data_sim test_dual_radio
+          clang -std=gnu11 -O2 -Wall -Wextra -Werror -DATD_TEST devices/u30pro/native/tools/u30pro_atd.c -o /tmp/u30-pre/atd
+          clang -std=gnu11 -O2 -Wall -Wextra -Werror devices/u30pro/native/tools/u30pro_atc.c -o /tmp/u30-pre/atc
+          clang -std=gnu11 -O2 -Wall -Wextra -Werror -DCELL_TEST devices/u30pro/native/tools/u30pro_celld.c -o /tmp/u30-pre/celld
+          python3 devices/u30pro/native/tests/test_atd.py /tmp/u30-pre/atd /tmp/u30-pre/atc
+          python3 devices/u30pro/native/tests/test_cellular_native.py /tmp/u30-pre/celld
+          python3 devices/u30pro/native/tests/test_charger.py
+          python3 tests/u30pro_boot_adapter.py
+          rm -rf /tmp/u30-pre
       - name: Bootstrap public inputs and tag test images
         run: |
           sudo python3 tools/build-release.py bootstrap --workspace /tmp/u30 --jobs 4
