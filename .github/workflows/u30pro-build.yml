@@ -16,14 +16,57 @@ jobs:
           submodules: recursive
       - name: Build dependencies
         run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet || true
           sudo apt-get update
           sudo apt-get install -y build-essential clang llvm lld cmake ninja-build pkg-config bc bison flex libelf-dev libssl-dev libncurses-dev rsync cpio xz-utils zstd lz4 patch curl ca-certificates openssl file kmod dwarves g++-aarch64-linux-gnu binutils-aarch64-linux-gnu qemu-user-static binfmt-support
           sudo update-binfmts --enable qemu-aarch64
       - name: Fix script executable bits from Windows commits
         run: |
           grep -rlZ '^#!' openwrt devices rootfs tools | xargs -0 -r chmod +x
+      - name: Preflight host tests (short TMPDIR)
+        run: |
+          mkdir -p /tmp/u30/tmp
+          export TMPDIR=/tmp/u30/tmp
+          python3 -m unittest discover -s tests -p test_u30pro_screen_gateway.py
+          python3 -m unittest discover -s tests -p test_u30pro_screen_traffic.py
+          python3 -m unittest discover -s tests -p test_u30pro_screen_traffic_delivery.py
+          python3 tests/test_configurable_buttons.py
+          python3 tests/test_buttons_delivery.py
+          python3 tests/u30pro_sim_status.py
+          python3 tests/u30pro_screen_sms.py
+          python3 tests/u30pro_power_events.py
+          python3 tests/u30pro_screen_charge.py
+          python3 tests/u30pro_screen_data_sim.py
+          python3 tests/u30pro_wallpaper_scenes.py
+          python3 tests/u30pro_wallpaper_tiles.py
+          python3 tests/u30pro_high_refresh.py
+          python3 tests/u30pro_charging_animation.py
+          python3 tests/u30pro_charge_screen.py
+          python3 tests/test_u30pro_charge_boot.py
+          python3 tests/test_u30pro_charge_delivery.py
+          python3 tests/u30pro_glass_colour.py
+          python3 tests/u30pro_uninstall_storage.py
+          python3 tests/u30pro_battery_history.py
+          python3 -m unittest discover -s tests -p test_power_supply.py
+          python3 tests/u30pro_charge_sources.py
+          python3 tests/u30pro_pd9.py
+          python3 tests/u30pro_charge_profile.py
+          python3 tests/u30pro_fgu_accounting.py
+          python3 tests/u30pro_usb_roles.py
+          python3 tests/test_usb_link.py
+          python3 -m unittest discover -s tests -p test_u30pro_nfc.py
+          python3 -m unittest discover -s tests -p test_nfc_dashboard.py
+          python3 -m unittest discover -s tests -p test_v50_sim.py
+          python3 -m unittest discover -s tests -p test_u30pro_cards.py
+          python3 -m unittest discover -s tests -p test_u30pro_product_identity.py
+          python3 -m unittest discover -s tests -p test_product_form.py
+          python3 -m unittest discover -s tests -p test_wifi_config_preserve.py
+          python3 -m unittest discover -s tests -p test_wifi_diff_preserve.py
+          python3 -m unittest discover -s tests -p test_f50pro_cards.py
+          PYTHONPATH=tests python3 -m unittest test_sim_radio test_u30_dsds test_data_sim test_dual_radio
+          python3 tests/u30pro_boot_adapter.py
       - name: Build from pinned public inputs
-        run: sudo python3 tools/build-release.py build --workspace "$RUNNER_TEMP/u30pro-build" --jobs 4 --label public-ci
+        run: sudo python3 tools/build-release.py build --workspace /tmp/u30 --jobs 4 --label public-ci
       - uses: actions/upload-artifact@v4
         with:
           name: u30pro-openwrt
