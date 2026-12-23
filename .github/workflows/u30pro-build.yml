@@ -23,48 +23,53 @@ jobs:
       - name: Fix script executable bits from Windows commits
         run: |
           grep -rlZ '^#!' openwrt devices rootfs tools | xargs -0 -r chmod +x
-      - name: Preflight host tests (short TMPDIR)
+      - name: Bootstrap public inputs and rootfs container
+        run: |
+          sudo python3 tools/build-release.py bootstrap --workspace /tmp/u30 --jobs 4
+          sudo docker tag u30pro-rootfs:25.12.5 mu300-openwrt-ra-native:25.12.5
+          sudo docker tag u30pro-rootfs:25.12.5 mu300-openwrt-base:25.12.5
+      - name: Preflight host tests (short TMPDIR, before kernel compile)
         run: |
           mkdir -p /tmp/u30/tmp
           export TMPDIR=/tmp/u30/tmp
-          python3 -m unittest discover -s tests -p test_u30pro_screen_gateway.py
-          python3 -m unittest discover -s tests -p test_u30pro_screen_traffic.py
-          python3 -m unittest discover -s tests -p test_u30pro_screen_traffic_delivery.py
-          python3 tests/test_configurable_buttons.py
-          python3 tests/test_buttons_delivery.py
-          python3 tests/u30pro_sim_status.py
-          python3 tests/u30pro_screen_sms.py
-          python3 tests/u30pro_power_events.py
-          python3 tests/u30pro_screen_charge.py
-          python3 tests/u30pro_screen_data_sim.py
-          python3 tests/u30pro_wallpaper_scenes.py
-          python3 tests/u30pro_wallpaper_tiles.py
-          python3 tests/u30pro_high_refresh.py
-          python3 tests/u30pro_charging_animation.py
-          python3 tests/u30pro_charge_screen.py
-          python3 tests/test_u30pro_charge_boot.py
-          python3 tests/test_u30pro_charge_delivery.py
-          python3 tests/u30pro_glass_colour.py
-          python3 tests/u30pro_uninstall_storage.py
-          python3 tests/u30pro_battery_history.py
-          python3 -m unittest discover -s tests -p test_power_supply.py
-          python3 tests/u30pro_charge_sources.py
-          python3 tests/u30pro_pd9.py
-          python3 tests/u30pro_charge_profile.py
-          python3 tests/u30pro_fgu_accounting.py
-          python3 tests/u30pro_usb_roles.py
-          python3 tests/test_usb_link.py
-          python3 -m unittest discover -s tests -p test_u30pro_nfc.py
-          python3 -m unittest discover -s tests -p test_nfc_dashboard.py
-          python3 -m unittest discover -s tests -p test_v50_sim.py
-          python3 -m unittest discover -s tests -p test_u30pro_cards.py
-          python3 -m unittest discover -s tests -p test_u30pro_product_identity.py
-          python3 -m unittest discover -s tests -p test_product_form.py
-          python3 -m unittest discover -s tests -p test_wifi_config_preserve.py
-          python3 -m unittest discover -s tests -p test_wifi_diff_preserve.py
-          python3 -m unittest discover -s tests -p test_f50pro_cards.py
-          PYTHONPATH=tests python3 -m unittest test_sim_radio test_u30_dsds test_data_sim test_dual_radio
-          python3 tests/u30pro_boot_adapter.py
+          sudo TMPDIR=/tmp/u30/tmp python3 -m unittest discover -s tests -p test_u30pro_screen_gateway.py
+          sudo TMPDIR=/tmp/u30/tmp python3 -m unittest discover -s tests -p test_u30pro_screen_traffic.py
+          sudo TMPDIR=/tmp/u30/tmp python3 -m unittest discover -s tests -p test_u30pro_screen_traffic_delivery.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/test_configurable_buttons.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/test_buttons_delivery.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_sim_status.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_screen_sms.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_power_events.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_screen_charge.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_screen_data_sim.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_wallpaper_scenes.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_wallpaper_tiles.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_high_refresh.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_charging_animation.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_charge_screen.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/test_u30pro_charge_boot.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/test_u30pro_charge_delivery.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_glass_colour.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_uninstall_storage.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_battery_history.py
+          sudo TMPDIR=/tmp/u30/tmp python3 -m unittest discover -s tests -p test_power_supply.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_charge_sources.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_pd9.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_charge_profile.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_fgu_accounting.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_usb_roles.py
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/test_usb_link.py
+          sudo TMPDIR=/tmp/u30/tmp python3 -m unittest discover -s tests -p test_u30pro_nfc.py
+          sudo TMPDIR=/tmp/u30/tmp python3 -m unittest discover -s tests -p test_nfc_dashboard.py
+          sudo TMPDIR=/tmp/u30/tmp python3 -m unittest discover -s tests -p test_v50_sim.py
+          sudo TMPDIR=/tmp/u30/tmp python3 -m unittest discover -s tests -p test_u30pro_cards.py
+          sudo TMPDIR=/tmp/u30/tmp python3 -m unittest discover -s tests -p test_u30pro_product_identity.py
+          sudo TMPDIR=/tmp/u30/tmp python3 -m unittest discover -s tests -p test_product_form.py
+          sudo TMPDIR=/tmp/u30/tmp python3 -m unittest discover -s tests -p test_wifi_config_preserve.py
+          sudo TMPDIR=/tmp/u30/tmp python3 -m unittest discover -s tests -p test_wifi_diff_preserve.py
+          sudo TMPDIR=/tmp/u30/tmp python3 -m unittest discover -s tests -p test_f50pro_cards.py
+          sudo TMPDIR=/tmp/u30/tmp PYTHONPATH=tests python3 -m unittest test_sim_radio test_u30_dsds test_data_sim test_dual_radio
+          sudo TMPDIR=/tmp/u30/tmp python3 tests/u30pro_boot_adapter.py
       - name: Build from pinned public inputs
         run: sudo python3 tools/build-release.py build --workspace /tmp/u30 --jobs 4 --label public-ci
       - uses: actions/upload-artifact@v4
