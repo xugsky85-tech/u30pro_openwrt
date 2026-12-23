@@ -19,6 +19,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential clang llvm lld cmake ninja-build pkg-config bc bison flex libelf-dev libssl-dev libncurses-dev rsync cpio xz-utils zstd lz4 patch curl ca-certificates openssl file kmod dwarves g++-aarch64-linux-gnu binutils-aarch64-linux-gnu qemu-user-static binfmt-support
           sudo update-binfmts --enable qemu-aarch64
+      - name: Fix script executable bits from Windows commits
+        run: |
+          grep -rlZ '^#!' openwrt devices rootfs tools | xargs -0 -r chmod +x
       - name: Build from pinned public inputs
         run: sudo python3 tools/build-release.py build --workspace "$RUNNER_TEMP/u30pro-build" --jobs 4 --label public-ci
       - uses: actions/upload-artifact@v4
